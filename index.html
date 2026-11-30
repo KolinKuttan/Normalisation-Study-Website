@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Normalisation Explained – Player Disciplinary Form</title>
+<style>
+  :root {
+    --navy: #1e1b5c;
+    --accent: #3b37a8;
+    --bg: #f6f6fb;
+    --card: #ffffff;
+    --text: #22223a;
+    --muted: #62627a;
+    --pk: #b8860b;
+    --fk: #1a7f5a;
+    --bad: #c0392b;
+    --line: #dcdcea;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 2.5rem 1.5rem 2rem;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 .4rem; font-size: 2rem; }
+  header p { margin: 0; opacity: .85; }
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem;
+    padding: .5rem;
+  }
+  nav a {
+    color: var(--navy); text-decoration: none; font-weight: 600;
+    padding: .35rem .8rem; border-radius: 6px; font-size: .95rem;
+  }
+  nav a:hover { background: #ecebfa; }
+  main { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+    scroll-margin-top: 4rem;
+  }
+  h2 { color: var(--navy); margin-top: 0; border-bottom: 3px solid var(--accent); padding-bottom: .3rem; display: inline-block; }
+  h3 { color: var(--accent); margin-bottom: .4rem; }
+  .stage-tag {
+    display: inline-block; background: var(--accent); color: #fff;
+    font-size: .8rem; font-weight: 700; padding: .15rem .6rem; border-radius: 99px;
+    margin-right: .5rem; vertical-align: middle;
+  }
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps li {
+    counter-increment: step; position: relative;
+    padding: .5rem .75rem .5rem 3rem; margin: .4rem 0;
+    background: #f3f2fd; border-radius: 8px;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute; left: .75rem; top: .5rem;
+    width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; font-size: .85rem;
+  }
+  .schema {
+    font-family: "Consolas", "Courier New", monospace;
+    background: #1f1f2e; color: #e8e8f2;
+    padding: 1rem 1.2rem; border-radius: 8px; overflow-x: auto;
+    font-size: .95rem; line-height: 1.9;
+  }
+  .schema .tname { color: #9ecbff; font-weight: 700; }
+  .schema u, .pk { color: #ffd479; text-decoration: underline; font-weight: 700; }
+  .schema .fk { color: #7ee2b8; }
+  .schema s { color: #ff8a80; }
+  .legend { font-size: .9rem; color: var(--muted); margin: .5rem 0 0; }
+  .legend span { margin-right: 1rem; }
+  .k-pk { color: var(--pk); font-weight: 700; text-decoration: underline; }
+  .k-fk { color: var(--fk); font-weight: 700; }
+  .tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .tbl-wrap { overflow-x: auto; }
+  .tbl-title { font-weight: 700; color: var(--navy); margin: 0 0 .3rem; font-size: .95rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; background: #fff; }
+  th, td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: left; white-space: nowrap; }
+  th { background: var(--navy); color: #fff; font-weight: 600; }
+  th.pk { color: #ffd479; }
+  th.fk { color: #7ee2b8; }
+  td.dup { background: #fde8e6; color: var(--bad); font-weight: 600; }
+  .callout {
+    border-left: 5px solid var(--accent); background: #f3f2fd;
+    padding: .75rem 1rem; border-radius: 0 8px 8px 0; margin: 1rem 0;
+  }
+  .callout.warn { border-color: var(--bad); background: #fdf0ee; }
+  .callout.tip { border-color: var(--fk); background: #ebf8f2; }
+  .terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: .8rem; }
+  .term { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; }
+  .term b { color: var(--navy); display: block; margin-bottom: .2rem; }
+  .arrow { text-align: center; font-size: 1.6rem; color: var(--accent); margin: .3rem 0; }
+  details {
+    border: 1px solid var(--line); border-radius: 8px; padding: .6rem 1rem; margin: .5rem 0; background: #fafaff;
+  }
+  summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+  details[open] summary { margin-bottom: .5rem; }
+  .dep { font-family: "Consolas", "Courier New", monospace; background: #eef; padding: .1rem .4rem; border-radius: 4px; }
+  .erd { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin: 1rem 0; }
+  .ent { border: 2px solid var(--navy); border-radius: 8px; min-width: 150px; background: #fff; }
+  .ent h4 { margin: 0; background: var(--navy); color: #fff; padding: .3rem .6rem; font-size: .9rem; }
+  .ent ul { list-style: none; margin: 0; padding: .4rem .6rem; font-size: .85rem; }
+  .rels { font-family: "Consolas", "Courier New", monospace; font-size: .9rem; background: #f3f2fd; padding: .8rem 1rem; border-radius: 8px; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 2rem 1rem; }
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.5rem; }
+    section { padding: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Database Normalisation: Step by Step</h1>
+  <p>Worked example: Premier League <strong>Player Disciplinary Form</strong> (UNF → 1NF → 2NF → 3NF)</p>
+</header>
+
+<nav>
+  <a href="#why">Why?</a>
+  <a href="#terms">Key Terms</a>
+  <a href="#form">The Form</a>
+  <a href="#unf">UNF</a>
+  <a href="#1nf">1NF</a>
+  <a href="#2nf">2NF</a>
+  <a href="#3nf">3NF</a>
+  <a href="#final">Final Tables</a>
+  <a href="#test">Test Yourself</a>
+</nav>
+
+<main>
+
+<!-- WHY -->
+<section id="why">
+  <h2>What is normalisation and why do it?</h2>
+  <p><strong>Normalisation</strong> is the process of organising data into tables so that <strong>each fact is stored only once</strong>. This removes <em>redundant</em> (repeated) data and prevents three kinds of problems, called <strong>anomalies</strong>:</p>
+  <div class="terms">
+    <div class="term"><b>Update anomaly</b>Justin's name is stored on every row where he got a card. If the name is spelled wrong, you have to fix it in many places. Miss one and the data contradicts itself.</div>
+    <div class="term"><b>Insert anomaly</b>You can't record a new team (e.g. Team 7 = Arsenal) until one of its players gets a card, because team details only exist on booking rows.</div>
+    <div class="term"><b>Delete anomaly</b>Colwill has only one booking. Delete it and you also lose the fact that Player 0157 is called Colwill.</div>
+  </div>
+  <p>The answer: split the data into several smaller tables, linked by <strong>keys</strong>.</p>
+</section>
+
+<!-- TERMS -->
+<section id="terms">
+  <h2>Key terms you must know</h2>
+  <div class="terms">
+    <div class="term"><b>Primary Key (PK)</b>A column (or columns) that uniquely identifies each row. Shown <span class="k-pk">underlined</span>.</div>
+    <div class="term"><b>Compound / Composite Key</b>A PK made of more than one column, e.g. <span class="k-pk">FormNumber + PlayerID + Time</span>.</div>
+    <div class="term"><b>Foreign Key (FK)</b>A column in one table that is the PK of another table. It links the tables. Shown in <span class="k-fk">green with *</span>.</div>
+    <div class="term"><b>Functional Dependency</b>A → B means "if you know A, you know B". e.g. <span class="dep">TeamID → TeamName</span></div>
+    <div class="term"><b>Repeating Group</b>Columns that have <em>more than one value</em> for one value of the PK. One form has many bookings.</div>
+    <div class="term"><b>Partial Dependency</b>A non-key column depends on <em>only part</em> of a compound PK. Only possible with a compound key.</div>
+    <div class="term"><b>Transitive Dependency</b>A non-key column depends on <em>another non-key column</em>, not on the PK. (Your notes say "transient", but the textbook word is <strong>transitive</strong>.)</div>
+    <div class="term"><b>Computed / Derived Column</b>A value that can be calculated from other data, e.g. totals. Don't store it; work it out when you need it.</div>
+  </div>
+  <div class="callout tip"><strong>Memory trick:</strong> every non-key column must depend on <em>"the key (1NF), the whole key (2NF), and nothing but the key (3NF)."</em></div>
+</section>
+
+<!-- FORM -->
+<section id="form">
+  <h2>The source document</h2>
+  <p>A referee submits this form after each Premier League game. Here is the data from form <strong>002552</strong>:</p>
+  <p><strong>Form Number:</strong> 002552 &nbsp;|&nbsp; <strong>Date:</strong> 23/11/2026 &nbsp;|&nbsp; <strong>Referee:</strong> Ref12, Joe Brooks</p>
+  <div class="tbl-wrap">
+  <table>
+    <tr><th>Player ID</th><th>Player Name</th><th>Team ID</th><th>Team Name</th><th>Card Type</th><th>Points for Card</th><th>Time</th><th>Accumulated Points</th></tr>
+    <tr><td>0223</td><td class="dup">Justin</td><td>1</td><td class="dup">Leeds</td><td>Yellow</td><td class="dup">2</td><td>4:00</td><td>2</td></tr>
+    <tr><td>0223</td><td class="dup">Justin</td><td>1</td><td class="dup">Leeds</td><td>Yellow</td><td class="dup">2</td><td>45:00</td><td>4</td></tr>
+    <tr><td>0157</td><td>Colwill</td><td>5</td><td>Chelsea</td><td>Red</td><td>5</td><td>45:00</td><td>5</td></tr>
+    <tr><td>0234</td><td class="dup">Lavia</td><td>2</td><td>Chelsea</td><td>Yellow</td><td class="dup">2</td><td>52:00</td><td>2</td></tr>
+    <tr><td>0234</td><td class="dup">Lavia</td><td>2</td><td>Chelsea</td><td>Yellow</td><td class="dup">2</td><td>59:00</td><td>4</td></tr>
+  </table>
+  </div>
+  <p><strong>Total Points for this referee for this match:</strong> 17</p>
+  <p class="legend">Red cells = repeated (redundant) data that normalisation will remove.</p>
+
+  <h3>Rules given in the question (use these to find dependencies!)</h3>
+  <ul>
+    <li>Form ID uniquely identifies each form → <span class="dep">FormNumber → Date, RefereeID</span></li>
+    <li>Form ID + Player ID + Time Booked uniquely identify each row in the register → <strong>compound PK</strong></li>
+    <li>Player ID identifies each player's name → <span class="dep">PlayerID → PlayerName</span></li>
+    <li>Team ID identifies each team's name → <span class="dep">TeamID → TeamName</span></li>
+    <li>Card Type identifies the points for the card → <span class="dep">CardType → PointsForCard</span></li>
+    <li>Referee ID identifies each referee's name → <span class="dep">RefereeID → RefereeName</span></li>
+  </ul>
+  <div class="callout tip">Exam tip: the sentences under the form <em>are</em> the answer key. Each "X identifies Y" sentence tells you a dependency, and each one ends up as its own table.</div>
+</section>
+
+<!-- UNF -->
+<section id="unf">
+  <h2><span class="stage-tag">Stage 0</span>Un-Normalised Form (UNF)</h2>
+  <p>List <strong>every</strong> data item on the form as one big table.</p>
+  <ol class="steps">
+    <li><strong>Pick the Primary Key</strong>. Form Number uniquely identifies each form.</li>
+    <li><strong>Remove any computed columns</strong>. <em>AccumulatedPointsPerPlayer</em> and <em>TotalPointsForReferee</em> can be calculated by adding up PointsForCard, so cross them out.</li>
+  </ol>
+  <div class="schema">
+<span class="tname">DisciplinaryForm</span> (
+  <u>FormNumber</u>, Date,
+  PlayerID, PlayerName, TeamID, TeamName,
+  CardType, PointsForCard, Time,
+  <s>AccumulatedPointsPerPlayer</s>,
+  RefereeID, RefereeName,
+  <s>TotalPointsForReferee</s> )
+  </div>
+  <p class="legend"><span class="k-pk">Underlined = PK</span><span style="color:var(--bad)">Struck out = computed, removed</span></p>
+  <div class="callout warn"><strong>Problem:</strong> one form number has <em>five</em> booking rows. PlayerID, PlayerName, TeamID, … Time repeat for the same FormNumber. That is a <strong>repeating group</strong>, so the table is not in 1NF yet.</div>
+</section>
+
+<!-- 1NF -->
+<section id="1nf">
+  <h2><span class="stage-tag">Stage 1</span>First Normal Form (1NF)</h2>
+  <p><strong>Goal:</strong> remove repeating groups. Every cell holds one value and every row is unique.</p>
+  <ol class="steps">
+    <li><strong>Identify the columns that have more than one row</strong> for an occurrence of the Primary Key. For one FormNumber, these repeat: PlayerID, PlayerName, TeamID, TeamName, CardType, PointsForCard, Time.</li>
+    <li><strong>Move these to a new table.</strong></li>
+    <li><strong>Copy the Primary Key from the main table</strong> (FormNumber) into the new table to create the relationship.</li>
+    <li><strong>Pick a new Primary Key for this new table.</strong> The question says FormNumber + PlayerID + Time identifies each row.</li>
+  </ol>
+  <div class="schema">
+<span class="tname">Form</span> ( <u>FormNumber</u>, Date, RefereeID, RefereeName )
+
+<span class="tname">Booking</span> ( <u>FormNumber</u>*, <u>PlayerID</u>, <u>Time</u>, PlayerName, TeamID, TeamName, CardType, PointsForCard )
+  </div>
+  <p class="legend"><span class="k-pk">Underlined = PK</span><span>* = also a Foreign Key</span></p>
+
+  <div class="tables">
+    <div class="tbl-wrap">
+      <p class="tbl-title">Form</p>
+      <table>
+        <tr><th class="pk">FormNumber</th><th>Date</th><th>RefereeID</th><th>RefereeName</th></tr>
+        <tr><td>002552</td><td>23/11/2026</td><td>Ref12</td><td>Joe Brooks</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="tbl-wrap" style="margin-top:1rem">
+    <p class="tbl-title">Booking</p>
+    <table>
+      <tr><th class="pk">FormNumber</th><th class="pk">PlayerID</th><th class="pk">Time</th><th>PlayerName</th><th>TeamID</th><th>TeamName</th><th>CardType</th><th>PointsForCard</th></tr>
+      <tr><td>002552</td><td>0223</td><td>4:00</td><td class="dup">Justin</td><td>1</td><td class="dup">Leeds</td><td>Yellow</td><td class="dup">2</td></tr>
+      <tr><td>002552</td><td>0223</td><td>45:00</td><td class="dup">Justin</td><td>1</td><td class="dup">Leeds</td><td>Yellow</td><td class="dup">2</td></tr>
+      <tr><td>002552</td><td>0157</td><td>45:00</td><td>Colwill</td><td>5</td><td>Chelsea</td><td>Red</td><td>5</td></tr>
+      <tr><td>002552</td><td>0234</td><td>52:00</td><td class="dup">Lavia</td><td>2</td><td>Chelsea</td><td>Yellow</td><td class="dup">2</td></tr>
+      <tr><td>002552</td><td>0234</td><td>59:00</td><td class="dup">Lavia</td><td>2</td><td>Chelsea</td><td>Yellow</td><td class="dup">2</td></tr>
+    </table>
+  </div>
+  <div class="callout">Why do we need <strong>Time</strong> in the key? Justin got two yellows in the same match. FormNumber + PlayerID alone would not be unique (002552 + 0223 appears twice).</div>
+  <div class="callout warn"><strong>Still a problem:</strong> PlayerName is still repeated. It depends only on PlayerID, not on the whole key.</div>
+</section>
+
+<!-- 2NF -->
+<section id="2nf">
+  <h2><span class="stage-tag">Stage 2</span>Second Normal Form (2NF)</h2>
+  <p><strong>Goal:</strong> be in 1NF and have <strong>no partial dependencies</strong>. Every non-key column must depend on the <em>whole</em> key.</p>
+  <ol class="steps">
+    <li><strong>Identify partial dependencies.</strong></li>
+    <li><strong>Look at tables with a compound PK.</strong> Only <em>Booking</em> has one. <em>Form</em> has a single-column PK, so it's automatically in 2NF.</li>
+    <li><strong>If any column depends on only part of the compound PK, move those columns to a new table.</strong> <span class="dep">PlayerID → PlayerName</span> (it doesn't need FormNumber or Time).</li>
+    <li><strong>Bring a copy of that part of the PK to the new table</strong> (PlayerID).</li>
+    <li><strong>Make this copy the PK of the new table.</strong> PlayerID stays in Booking as a Foreign Key.</li>
+  </ol>
+  <div class="schema">
+<span class="tname">Form</span>    ( <u>FormNumber</u>, Date, RefereeID, RefereeName )
+
+<span class="tname">Booking</span> ( <u>FormNumber</u>*, <u>PlayerID</u>*, <u>Time</u>, TeamID, TeamName, CardType, PointsForCard )
+
+<span class="tname">Player</span>  ( <u>PlayerID</u>, PlayerName )
+  </div>
+
+  <div class="tables">
+    <div class="tbl-wrap">
+      <p class="tbl-title">Player (new)</p>
+      <table>
+        <tr><th class="pk">PlayerID</th><th>PlayerName</th></tr>
+        <tr><td>0223</td><td>Justin</td></tr>
+        <tr><td>0157</td><td>Colwill</td></tr>
+        <tr><td>0234</td><td>Lavia</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="tbl-wrap" style="margin-top:1rem">
+    <p class="tbl-title">Booking</p>
+    <table>
+      <tr><th class="pk">FormNumber</th><th class="pk">PlayerID</th><th class="pk">Time</th><th>TeamID</th><th>TeamName</th><th>CardType</th><th>PointsForCard</th></tr>
+      <tr><td>002552</td><td>0223</td><td>4:00</td><td>1</td><td class="dup">Leeds</td><td>Yellow</td><td class="dup">2</td></tr>
+      <tr><td>002552</td><td>0223</td><td>45:00</td><td>1</td><td class="dup">Leeds</td><td>Yellow</td><td class="dup">2</td></tr>
+      <tr><td>002552</td><td>0157</td><td>45:00</td><td>5</td><td>Chelsea</td><td>Red</td><td>5</td></tr>
+      <tr><td>002552</td><td>0234</td><td>52:00</td><td>2</td><td>Chelsea</td><td>Yellow</td><td class="dup">2</td></tr>
+      <tr><td>002552</td><td>0234</td><td>59:00</td><td>2</td><td>Chelsea</td><td>Yellow</td><td class="dup">2</td></tr>
+    </table>
+  </div>
+  <div class="callout tip">Each player's name is now stored <strong>once</strong>. Fix a typo in one place and it's fixed everywhere.</div>
+  <div class="callout warn"><strong>Still a problem:</strong> TeamName depends on TeamID, PointsForCard depends on CardType, and RefereeName depends on RefereeID. These are non-key columns depending on <em>other non-key columns</em>.</div>
+</section>
+
+<!-- 3NF -->
+<section id="3nf">
+  <h2><span class="stage-tag">Stage 3</span>Third Normal Form (3NF)</h2>
+  <p><strong>Goal:</strong> be in 2NF and have <strong>no transitive dependencies</strong>. Non-key columns depend on <em>nothing but the key</em>.</p>
+  <ol class="steps">
+    <li><strong>Identify transitive dependencies.</strong></li>
+    <li><strong>Look for a non-key column that is functionally dependent on another non-key column:</strong><br>
+      In Form: <span class="dep">RefereeID → RefereeName</span><br>
+      In Booking: <span class="dep">TeamID → TeamName</span> and <span class="dep">CardType → PointsForCard</span></li>
+    <li><strong>Move the dependent column to a new table</strong> (RefereeName, TeamName, PointsForCard).</li>
+    <li><strong>Bring a copy of the non-key column they depend on to the new table</strong> (RefereeID, TeamID, CardType).</li>
+    <li><strong>Make this copy the PK of the new table.</strong> The original stays behind as a Foreign Key.</li>
+  </ol>
+  <div class="schema">
+<span class="tname">Form</span>    ( <u>FormNumber</u>, Date, <span class="fk">RefereeID*</span> )
+
+<span class="tname">Booking</span> ( <u>FormNumber</u>*, <u>PlayerID</u>*, <u>Time</u>, <span class="fk">TeamID*</span>, <span class="fk">CardType*</span> )
+
+<span class="tname">Player</span>  ( <u>PlayerID</u>, PlayerName )
+
+<span class="tname">Team</span>    ( <u>TeamID</u>, TeamName )
+
+<span class="tname">Card</span>    ( <u>CardType</u>, PointsForCard )
+
+<span class="tname">Referee</span> ( <u>RefereeID</u>, RefereeName )
+  </div>
+  <p class="legend"><span class="k-pk">Underlined = PK</span><span class="k-fk">Green / * = Foreign Key</span></p>
+</section>
+
+<!-- FINAL -->
+<section id="final">
+  <h2>Final 3NF database with data</h2>
+  <div class="tables">
+    <div class="tbl-wrap">
+      <p class="tbl-title">Form</p>
+      <table>
+        <tr><th class="pk">FormNumber</th><th>Date</th><th class="fk">RefereeID*</th></tr>
+        <tr><td>002552</td><td>23/11/2026</td><td>Ref12</td></tr>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <p class="tbl-title">Referee</p>
+      <table>
+        <tr><th class="pk">RefereeID</th><th>RefereeName</th></tr>
+        <tr><td>Ref12</td><td>Joe Brooks</td></tr>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <p class="tbl-title">Player</p>
+      <table>
+        <tr><th class="pk">PlayerID</th><th>PlayerName</th></tr>
+        <tr><td>0223</td><td>Justin</td></tr>
+        <tr><td>0157</td><td>Colwill</td></tr>
+        <tr><td>0234</td><td>Lavia</td></tr>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <p class="tbl-title">Team</p>
+      <table>
+        <tr><th class="pk">TeamID</th><th>TeamName</th></tr>
+        <tr><td>1</td><td>Leeds</td></tr>
+        <tr><td>2</td><td>Chelsea</td></tr>
+        <tr><td>5</td><td>Chelsea</td></tr>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <p class="tbl-title">Card</p>
+      <table>
+        <tr><th class="pk">CardType</th><th>PointsForCard</th></tr>
+        <tr><td>Yellow</td><td>2</td></tr>
+        <tr><td>Red</td><td>5</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="tbl-wrap" style="margin-top:1rem">
+    <p class="tbl-title">Booking</p>
+    <table>
+      <tr><th class="pk">FormNumber*</th><th class="pk">PlayerID*</th><th class="pk">Time</th><th class="fk">TeamID*</th><th class="fk">CardType*</th></tr>
+      <tr><td>002552</td><td>0223</td><td>4:00</td><td>1</td><td>Yellow</td></tr>
+      <tr><td>002552</td><td>0223</td><td>45:00</td><td>1</td><td>Yellow</td></tr>
+      <tr><td>002552</td><td>0157</td><td>45:00</td><td>5</td><td>Red</td></tr>
+      <tr><td>002552</td><td>0234</td><td>52:00</td><td>2</td><td>Yellow</td></tr>
+      <tr><td>002552</td><td>0234</td><td>59:00</td><td>2</td><td>Yellow</td></tr>
+    </table>
+  </div>
+
+  <h3>How the tables link (relationships)</h3>
+  <div class="rels">
+Referee  1 ──── ∞  Form      (one referee fills in many forms)<br>
+Form     1 ──── ∞  Booking   (one form has many bookings)<br>
+Player   1 ──── ∞  Booking   (one player can get many cards)<br>
+Team     1 ──── ∞  Booking<br>
+Card     1 ──── ∞  Booking
+  </div>
+
+  <h3>Where did the computed columns go?</h3>
+  <p>They're calculated with a query instead of being stored:</p>
+  <ul>
+    <li><strong>Accumulated points per player</strong> = add up <em>PointsForCard</em> (from Card) for that player's bookings, in time order. Justin: 2 + 2 = <strong>4</strong>.</li>
+    <li><strong>Total points for the referee this match</strong> = add up points for every booking on the form: 2 + 2 + 5 + 2 + 2 = <strong>13</strong>.</li>
+  </ul>
+  <div class="callout warn"><strong>Spot the trap:</strong> the form says the total is <strong>17</strong>, but the cards only add up to <strong>13</strong>. Stored totals can drift out of step with the real data. That is exactly why computed columns are removed: if you calculate the value, it is always correct.</div>
+  <div class="callout">Also notice Chelsea appears with Team ID 2 <em>and</em> Team ID 5 on the form. That is probably a mistake in the question. Normalisation keeps each fact once, so you'd catch inconsistencies like this quickly.</div>
+</section>
+
+<!-- TEST -->
+<section id="test">
+  <h2>Test yourself</h2>
+  <p>Click each question to reveal the answer.</p>
+  <details><summary>1. What is the PK chosen in UNF, and why?</summary>FormNumber, because it uniquely identifies each form.</details>
+  <details><summary>2. Which columns are removed in UNF and why?</summary>AccumulatedPointsPerPlayer and TotalPointsForReferee. They are computed (derived) values that can be calculated from PointsForCard.</details>
+  <details><summary>3. What is a repeating group? Give the one in this form.</summary>Columns that have more than one value for a single PK value. Here, one FormNumber has many rows of PlayerID, PlayerName, TeamID, TeamName, CardType, PointsForCard, Time.</details>
+  <details><summary>4. Why is Time part of the Booking PK?</summary>A player can be booked more than once in the same match (Justin at 4:00 and 45:00), so FormNumber + PlayerID alone isn't unique.</details>
+  <details><summary>5. Why is the Form table already in 2NF?</summary>Its PK is a single column (FormNumber). Partial dependencies can only exist when the PK is compound.</details>
+  <details><summary>6. Name the partial dependency removed in 2NF.</summary>PlayerID → PlayerName. PlayerName depends on only part (PlayerID) of the compound key FormNumber + PlayerID + Time.</details>
+  <details><summary>7. Name the three transitive dependencies removed in 3NF.</summary>RefereeID → RefereeName, TeamID → TeamName, CardType → PointsForCard.</details>
+  <details><summary>8. How many tables are in the final 3NF design? Name them.</summary>Six: Form, Booking, Player, Team, Card, Referee.</details>
+  <details><summary>9. What is the difference between a partial and a transitive dependency?</summary>Partial: a non-key column depends on <em>part of</em> a compound key. Transitive: a non-key column depends on <em>another non-key column</em>.</details>
+  <details><summary>10. Which foreign keys are in the Booking table?</summary>FormNumber (→ Form), PlayerID (→ Player), TeamID (→ Team), CardType (→ Card).</details>
+</section>
+
+<section>
+  <h2>One-page exam checklist</h2>
+  <ul>
+    <li><strong>UNF:</strong> list all attributes → pick PK → remove computed columns.</li>
+    <li><strong>1NF:</strong> remove repeating groups → new table + copy of PK → choose new (often compound) PK.</li>
+    <li><strong>2NF:</strong> only check tables with a compound PK → move anything depending on part of the key.</li>
+    <li><strong>3NF:</strong> move anything depending on a non-key column → that column becomes the new PK and stays behind as an FK.</li>
+    <li>Always <u>underline</u> PKs and mark FKs (e.g. with *).</li>
+    <li>Use the "X identifies Y" sentences in the question to find dependencies.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  Made as a study guide for database normalisation. Feel free to share with classmates.
+</footer>
+
+</body>
+</html>
